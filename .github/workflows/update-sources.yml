@@ -1,0 +1,37 @@
+name: Update ZeeTV Sources
+
+on:
+  schedule:
+    # 每天北京时间 05:00（UTC 21:00）自动测活更新
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Probe VOD & IPTV sources
+        run: python scripts/probe_sources.py
+
+      - name: Commit updated sources.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet sources.json; then
+            echo "No changes in sources.json"
+            exit 0
+          fi
+          git add sources.json
+          git commit -m "chore: auto-probe and update ZeeTV sources"
+          git push
